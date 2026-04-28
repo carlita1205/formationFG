@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="frame-ancestors *;">
+  <title>Glisser-déposer – Fait générateur : quelle règle pour quelle situation ?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; display: flex; justify-content: center; padding: 24px 16px; min-height: 100vh; }
+    .outer { width: 100%; max-width: 900px; }
+    .wrap { padding: 1.5rem; background: #EEF3F9; border-radius: 12px; }
+    .layout { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 0; align-items: start; }
+    .col-title { font-size: 13px; font-weight: 700; color: #042C53; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+
+    .left-panel { background: #fff; border-radius: 10px; border: 1px solid #C8D9EE; padding: 14px 12px; }
+    .left-col { display: flex; flex-direction: column; gap: 9px; }
+
+    /* Étiquettes bleu foncé */
+    .label-tag { background: #0C3A6B; border: 1px solid #185FA5; border-radius: 8px; padding: 10px 12px; font-size: 14px; color: #fff; cursor: grab; user-select: none; display: flex; align-items: flex-start; gap: 8px; min-height: 54px; transition: border-color 0.15s, background 0.15s; line-height: 1.45; }
+    .label-tag:hover:not(.used) { background: #185FA5; border-color: #378ADD; }
+    .label-tag:active { cursor: grabbing; }
+    .label-tag.dragging { opacity: 0.35; }
+    .label-tag.used { visibility: hidden; }
+    .drag-handle { display: flex; flex-direction: column; gap: 3px; padding-top: 4px; flex-shrink: 0; }
+    .drag-handle span { display: block; height: 2px; width: 13px; background: #85B7EB; border-radius: 1px; }
+    .label-num { font-size: 11px; font-weight: 700; color: #85B7EB; flex-shrink: 0; padding-top: 2px; }
+
+    .mid-col { width: 24px; }
+
+    .right-col { display: flex; flex-direction: column; gap: 20px; }
+    .zone-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .zone-header { margin-bottom: 6px; }
+    .zone-title { font-size: 17px; font-weight: 800; color: #042C53; line-height: 1.25; }
+    .zone-title .parens { font-size: 12.5px; font-weight: 500; color: #5A7FA8; font-style: italic; }
+    .zone-desc { font-size: 13px; font-weight: 600; color: #378ADD; margin-top: 3px; }
+
+    .drop-zone { border: 2px dashed #378ADD; border-radius: 10px; padding: 10px 12px; min-height: 64px; background: #fff; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.15s, background 0.15s; }
+    .drop-zone.over { border-color: #042C53; background: #E0ECFA; }
+
+    /* Étiquettes déposées également bleu foncé */
+    .dropped-tag { background: #0C3A6B; border-radius: 6px; padding: 8px 10px; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 6px; line-height: 1.4; }
+    .dropped-tag.correct { background: #085041; }
+    .dropped-tag.wrong   { background: #501313; }
+    .dropped-tag-text { flex: 1; }
+    .rm { cursor: pointer; color: #85B7EB; font-size: 15px; padding: 0 3px; flex-shrink: 0; }
+    .rm:hover { color: #fff; }
+    .placeholder { font-size: 13px; color: #9BB5D4; font-style: italic; padding: 4px 0; }
+
+    .actions { display: flex; gap: 10px; margin-top: 1.5rem; justify-content: flex-end; align-items: center; }
+    .btn { padding: 8px 18px; font-size: 13px; border-radius: 8px; border: 1px solid #378ADD; background: #fff; color: #042C53; cursor: pointer; font-weight: 500; transition: background 0.15s; }
+    .btn:hover { background: #E0ECFA; }
+    .btn.primary { background: #042C53; color: #fff; border-color: #042C53; }
+    .btn.primary:hover { background: #185FA5; }
+    .score { font-size: 13px; color: #042C53; display: none; font-weight: 600; margin-right: auto; }
+    .score.show { display: inline; }
+  </style>
+</head>
+<body>
+<div class="outer">
+  <div class="wrap">
+    <div class="layout">
+
+      <div>
+        <div class="col-title">Situations</div>
+        <div class="left-panel">
+          <div class="left-col" id="pool">
+            <div class="label-tag" draggable="true" data-id="s1">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">1</span>
+              <span>Heures supplémentaires effectuées en janvier, intégrées en paie en février</span>
+            </div>
+            <div class="label-tag" draggable="true" data-id="s2">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">2</span>
+              <span>Prime annuelle versée habituellement et régulièrement chaque mois de juin</span>
+            </div>
+            <div class="label-tag" draggable="true" data-id="s3">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">3</span>
+              <span>Prime exceptionnelle décidée par l'employeur, versée dans les 3 mois suivant la décision</span>
+            </div>
+            <div class="label-tag" draggable="true" data-id="s4">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">4</span>
+              <span>Rappel de salaire dû avant la rupture du contrat, versé après la fin du contrat</span>
+            </div>
+            <div class="label-tag" draggable="true" data-id="s5">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">5</span>
+              <span>Augmentation de salaire rétroactive décidée lors d'une NAO, applicable depuis le 1er janvier</span>
+            </div>
+            <div class="label-tag" draggable="true" data-id="s6">
+              <div class="drag-handle"><span></span><span></span><span></span></div>
+              <span class="label-num">6</span>
+              <span>Erreur de paie commise en janvier et février, détectée et régularisée en mars</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mid-col"></div>
+
+      <div>
+        <div class="col-title">Règle applicable</div>
+        <div class="right-col">
+          <div class="zone-wrap">
+            <div class="zone-header">
+              <div class="zone-title">Période d'emploi <span class="parens">(plusieurs étiquettes possibles)</span></div>
+              <div class="zone-desc">Règles du mois où le travail a été accompli</div>
+            </div>
+            <div class="drop-zone" id="zone-A">
+              <span class="placeholder" id="ph-A">Déposer ici</span>
+            </div>
+          </div>
+          <div class="zone-wrap">
+            <div class="zone-header">
+              <div class="zone-title">Période de versement <span class="parens">(plusieurs étiquettes possibles)</span></div>
+              <div class="zone-desc">Règles du mois de prise en compte en paie</div>
+            </div>
+            <div class="drop-zone" id="zone-B">
+              <span class="placeholder" id="ph-B">Déposer ici</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="actions">
+      <span class="score" id="score"></span>
+      <button class="btn" id="btn-reset">Réinitialiser</button>
+      <button class="btn primary" id="btn-check">Vérifier</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ANSWERS = { 'A': ['s1','s4','s5','s6'], 'B': ['s2','s3'] };
+const LABELS = {
+  s1: 'Heures supplémentaires effectuées en janvier, intégrées en paie en février',
+  s2: 'Prime annuelle versée habituellement et régulièrement chaque mois de juin',
+  s3: "Prime exceptionnelle décidée par l'employeur, versée dans les 3 mois suivant la décision",
+  s4: 'Rappel de salaire dû avant la rupture du contrat, versé après la fin du contrat',
+  s5: "Augmentation de salaire rétroactive décidée lors d'une NAO, applicable depuis le 1er janvier",
+  s6: 'Erreur de paie commise en janvier et février, détectée et régularisée en mars'
+};
+
+let dragged = null;
+const zoneContents = { A: [], B: [] };
+
+function updatePlaceholder(z) {
+  const ph = document.getElementById('ph-'+z);
+  if (ph) ph.style.display = zoneContents[z].length === 0 ? 'block' : 'none';
+}
+
+function renderZone(z) {
+  const zone = document.getElementById('zone-'+z);
+  zone.querySelectorAll('.dropped-tag').forEach(el => el.remove());
+  zoneContents[z].forEach(id => {
+    const div = document.createElement('div');
+    div.className = 'dropped-tag';
+    div.dataset.id = id;
+    div.innerHTML = '<span class="dropped-tag-text">'+LABELS[id]+'</span><span class="rm">&#x2715;</span>';
+    div.querySelector('.rm').addEventListener('click', () => removeFromZone(z, id));
+    zone.appendChild(div);
+  });
+  updatePlaceholder(z);
+}
+
+function addToZone(z, id) {
+  if (zoneContents[z].includes(id)) return;
+  ['A','B'].forEach(oz => { if (oz !== z && zoneContents[oz].includes(id)) removeFromZone(oz, id); });
+  zoneContents[z].push(id);
+  renderZone(z);
+  const tag = document.querySelector('.label-tag[data-id="'+id+'"]');
+  if (tag) tag.classList.add('used');
+  document.getElementById('score').classList.remove('show');
+}
+
+function removeFromZone(z, id) {
+  zoneContents[z] = zoneContents[z].filter(x => x !== id);
+  renderZone(z);
+  const tag = document.querySelector('.label-tag[data-id="'+id+'"]');
+  if (tag) tag.classList.remove('used');
+  document.getElementById('score').classList.remove('show');
+}
+
+document.querySelectorAll('.label-tag').forEach(tag => {
+  tag.addEventListener('dragstart', e => {
+    dragged = tag.dataset.id;
+    setTimeout(() => tag.classList.add('dragging'), 0);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  tag.addEventListener('dragend', () => {
+    const t = document.querySelector('.label-tag[data-id="'+dragged+'"]');
+    if (t) t.classList.remove('dragging');
+    dragged = null;
+  });
+});
+
+['A','B'].forEach(z => {
+  const zone = document.getElementById('zone-'+z);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('over');
+    if (!dragged) return;
+    addToZone(z, dragged);
+    dragged = null;
+  });
+});
+
+document.getElementById('pool').addEventListener('dragover', e => e.preventDefault());
+document.getElementById('pool').addEventListener('drop', e => {
+  e.preventDefault();
+  if (!dragged) return;
+  ['A','B'].forEach(z => { if (zoneContents[z].includes(dragged)) removeFromZone(z, dragged); });
+  dragged = null;
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  ['A','B'].forEach(z => { zoneContents[z] = []; renderZone(z); });
+  document.querySelectorAll('.label-tag').forEach(t => t.classList.remove('used','dragging'));
+  document.getElementById('score').classList.remove('show');
+});
+
+document.getElementById('btn-check').addEventListener('click', () => {
+  let ok = 0, total = 0;
+  ['A','B'].forEach(z => {
+    zoneContents[z].forEach(id => {
+      total++;
+      const el = document.querySelector('#zone-'+z+' .dropped-tag[data-id="'+id+'"]');
+      if (!el) return;
+      el.classList.remove('correct','wrong');
+      if (ANSWERS[z].includes(id)) { el.classList.add('correct'); ok++; }
+      else { el.classList.add('wrong'); }
+    });
+  });
+  const sc = document.getElementById('score');
+  sc.textContent = ok+'/'+total+' correct'+(total>1?'s':'');
+  sc.classList.add('show');
+});
+
+updatePlaceholder('A');
+updatePlaceholder('B');
+</script>
+</body>
+</html>
