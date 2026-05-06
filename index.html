@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="frame-ancestors *">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pyramide des sources de droit du travail</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    color: #2c3e50;
+  }
+
+  /* HEADER */
+  .header {
+    background: #fff;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid #3a6fa0;
+  }
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-squares {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    width: 28px;
+    height: 28px;
+  }
+  .logo-sq { border-radius: 2px; }
+  .sq1 { background: #3a6fa0; }
+  .sq2 { background: #6b9dc7; }
+  .sq3 { background: #6b9dc7; }
+  .sq4 { background: #3a6fa0; }
+  .logo-text { font-size: 15px; font-weight: 600; color: #3a6fa0; line-height: 1.1; }
+  .logo-sub  { font-size: 10px; color: #7a9bb5; display: block; }
+  .header-sep { width: 1px; height: 36px; background: #dde4ed; margin: 0 8px; }
+  .header-title { font-size: 16px; font-weight: 600; color: #2c4a6e; }
+
+  /* LAYOUT */
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  .slide-label {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .slide-icon { width: 14px; height: 14px; background: #3a6fa0; border-radius: 2px; flex-shrink: 0; }
+  .slide-title { font-size: 20px; font-weight: 600; color: #2c4a6e; }
+  .slide-line { height: 2px; background: #c8d8e8; margin-bottom: 18px; width: 120px; }
+
+  .intro-text {
+    font-size: 15px; color: #3a6fa0; margin-bottom: 24px; font-weight: 500;
+  }
+
+  /* TWO COLUMNS */
+  .game-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* BANK */
+  .bank-panel {
+    background: #fff;
+    border-radius: 10px;
+    border: 1.5px solid #c8d8e8;
+    padding: 18px;
+  }
+  .panel-title {
+    font-size: 13px; font-weight: 600; color: #5a80a0;
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: 14px; padding-bottom: 8px;
+    border-bottom: 1px solid #e8eef4;
+  }
+  .bank-cards {
+    display: flex; flex-direction: column; gap: 8px; min-height: 60px;
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid #b0c8e0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #2c4a6e;
+    cursor: grab;
+    user-select: none;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card:hover { border-color: #3a6fa0; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(58,111,160,.15); }
+  .card.dragging { opacity: .4; cursor: grabbing; }
+  .card-icon { font-size: 16px; flex-shrink: 0; }
+
+  /* PYRAMID */
+  .pyramid-panel {
+    background: #fff;
+    border-radius: 10px;
+    border: 1.5px solid #c8d8e8;
+    padding: 18px;
+  }
+  .pyramid-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+  }
+
+  .level {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    position: relative;
+    transition: background .2s;
+    min-height: 46px;
+  }
+  .level.drop-over { outline: 2px dashed #fff; outline-offset: -3px; filter: brightness(1.15); }
+
+  /* Level widths — inverted pyramid */
+  .level-0 { width: 100%; }
+  .level-1 { width: 88%; }
+  .level-2 { width: 76%; }
+  .level-3 { width: 64%; }
+  .level-4 { width: 52%; }
+  .level-5 { width: 40%; }
+  .level-6 { width: 28%; }
+
+  /* Cegedim blues gradient top=darkest, bottom=lightest */
+  .level-0 { background: #1e4976; }
+  .level-1 { background: #2c5f8f; }
+  .level-2 { background: #3a6fa0; }
+  .level-3 { background: #4d82b0; }
+  .level-4 { background: #6598c0; }
+  .level-5 { background: #82b0d0; }
+  .level-6 { background: #a8cce0; }
+
+  .level-placeholder {
+    font-size: 11px;
+    color: rgba(255,255,255,.5);
+    font-style: italic;
+    text-align: center;
+    padding: 0 8px;
+    pointer-events: none;
+  }
+
+  .level-card {
+    position: absolute;
+    inset: 3px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.12);
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    text-align: center;
+    padding: 4px 10px;
+    pointer-events: none;
+    line-height: 1.3;
+  }
+
+  .level-num {
+    position: absolute;
+    left: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,.6);
+    pointer-events: none;
+  }
+
+  /* BUTTONS */
+  .actions {
+    margin-top: 24px; display: flex; gap: 12px; justify-content: center;
+  }
+  .btn {
+    padding: 10px 24px; border-radius: 8px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, transform .1s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-check { background: #3a6fa0; color: #fff; }
+  .btn-check:hover { background: #2c5f8f; }
+  .btn-reset { background: #e8eef4; color: #2c4a6e; border: 1.5px solid #c8d8e8; }
+  .btn-reset:hover { background: #d5e2ef; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 20px; padding: 16px 20px;
+    border-radius: 10px; font-size: 14px; line-height: 1.6;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.success { background: #e6f4ea; border: 1.5px solid #5ab07a; color: #1b5e34; }
+  .feedback.partial { background: #fff8e1; border: 1.5px solid #f0b429; color: #7a5000; }
+  .feedback.error   { background: #fdecea; border: 1.5px solid #e05252; color: #7a1b1b; }
+
+  .score-badge {
+    display: inline-block;
+    background: #3a6fa0; color: #fff;
+    border-radius: 20px; padding: 2px 12px;
+    font-weight: 700; font-size: 15px;
+    margin-left: 8px;
+  }
+
+  /* LEGEND */
+  .legend {
+    margin-top: 20px; background: #fff;
+    border-radius: 10px; border: 1.5px solid #c8d8e8;
+    padding: 16px 18px;
+  }
+  .legend-title { font-size: 13px; font-weight: 600; color: #5a80a0; margin-bottom: 12px; }
+  .legend-items { display: flex; flex-direction: column; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #4a6a88; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+  /* progress */
+  .progress-bar-wrap {
+    margin-top: 16px;
+    background: #e8eef4; border-radius: 6px; height: 8px; overflow: hidden;
+  }
+  .progress-bar { height: 100%; background: #3a6fa0; border-radius: 6px; transition: width .4s; }
+
+  @media (max-width: 700px) {
+    .game-area { grid-template-columns: 1fr; }
+    .level-0 { width: 100%; }
+    .level-1 { width: 95%; }
+    .level-2 { width: 88%; }
+    .level-3 { width: 78%; }
+    .level-4 { width: 65%; }
+    .level-5 { width: 50%; }
+    .level-6 { width: 35%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <div class="logo-squares">
+      <div class="logo-sq sq1"></div>
+      <div class="logo-sq sq2"></div>
+      <div class="logo-sq sq3"></div>
+      <div class="logo-sq sq4"></div>
+    </div>
+    <div>
+      <span class="logo-text">cegedim</span>
+      <span class="logo-sub">business services</span>
+    </div>
+  </div>
+  <div class="header-sep"></div>
+  <div class="header-title">Sources de droit du travail</div>
+</div>
+
+<div class="page">
+  <div class="slide-label">
+    <div class="slide-icon"></div>
+    <div class="slide-title">Exercice</div>
+  </div>
+  <div class="slide-line"></div>
+  <p class="intro-text">Reclassons ensemble les sources de droits auxquelles est soumise la France.</p>
+  <p style="font-size:13px;color:#5a80a0;margin-bottom:20px;">
+    Faites glisser chaque source de droit vers la bonne position dans la pyramide, de la plus haute (supranationale) à la plus basse.
+  </p>
+
+  <div class="game-area">
+
+    <!-- BANK -->
+    <div class="bank-panel">
+      <div class="panel-title">📦 Sources à classer</div>
+      <div class="bank-cards" id="bank" ondragover="event.preventDefault()" ondrop="dropToBank(event)">
+      </div>
+      <div class="progress-bar-wrap" style="margin-top:12px;">
+        <div class="progress-bar" id="progress" style="width:0%"></div>
+      </div>
+      <div style="font-size:11px;color:#8aa8c0;margin-top:6px;" id="progress-label">0 / 7 sources placées</div>
+    </div>
+
+    <!-- PYRAMID -->
+    <div class="pyramid-panel">
+      <div class="panel-title">🏛️ La pyramide des normes</div>
+      <div class="pyramid-wrap" id="pyramid-wrap">
+        <!-- levels generated by JS -->
+      </div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-check" onclick="checkAnswers()">✔ Vérifier</button>
+    <button class="btn btn-reset" onclick="resetGame()">↺ Recommencer</button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="legend" id="legend" style="display:none;">
+    <div class="legend-title">Correction — La hiérarchie des normes en droit du travail</div>
+    <div class="legend-items" id="legend-items"></div>
+  </div>
+
+</div>
+
+<script>
+/* ===== DATA ===== */
+const SOURCES = [
+  {
+    id: "s0",
+    label: "Normes internationales",
+    detail: "Conventions OIT, traités internationaux ratifiés par la France",
+    icon: "🌍",
+    correctLevel: 0
+  },
+  {
+    id: "s1",
+    label: "Droit de l'Union Européenne",
+    detail: "Règlements, directives et jurisprudence de la CJUE",
+    icon: "🇪🇺",
+    correctLevel: 1
+  },
+  {
+    id: "s2",
+    label: "Constitution & bloc constitutionnel",
+    detail: "Constitution de 1958, Déclaration de 1789, Préambule de 1946, principes fondamentaux",
+    icon: "⚖️",
+    correctLevel: 2
+  },
+  {
+    id: "s3",
+    label: "Loi & règlements",
+    detail: "Code du travail, lois ordinaires, décrets, arrêtés ministériels",
+    icon: "📜",
+    correctLevel: 3
+  },
+  {
+    id: "s4",
+    label: "Convention collective de branche",
+    detail: "Accords négociés au niveau professionnel ou territorial",
+    icon: "🤝",
+    correctLevel: 4
+  },
+  {
+    id: "s5",
+    label: "Accord d'entreprise",
+    detail: "Négocié entre l'employeur et les représentants du personnel au sein de l'entreprise",
+    icon: "🏢",
+    correctLevel: 5
+  },
+  {
+    id: "s6",
+    label: "Contrat de travail",
+    detail: "Accord individuel entre employeur et salarié — ne peut être moins favorable",
+    icon: "📝",
+    correctLevel: 6
+  }
+];
+
+/* Shuffled ids in bank */
+let bankOrder = [];
+/* levelContent[i] = source id or null */
+let levelContent = new Array(7).fill(null);
+let draggedId = null;
+let dragSource = null; // 'bank' or level index
+
+/* ===== SCORM INIT ===== */
+var API = null;
+function findAPI(win) {
+  var attempts = 0;
+  while (win.API == null && win.parent != null && win.parent != win) {
+    attempts++;
+    if (attempts > 7) break;
+    win = win.parent;
+  }
+  return win.API;
+}
+try { API = findAPI(window); } catch(e) {}
+function scormInit() { try { if(API) API.LMSInitialize(""); } catch(e){} }
+function scormSetScore(raw, min, max) { try { if(API){ API.LMSSetValue("cmi.core.score.raw", raw); API.LMSSetValue("cmi.core.score.min", min); API.LMSSetValue("cmi.core.score.max", max); } } catch(e){} }
+function scormSetStatus(s) { try { if(API) API.LMSSetValue("cmi.core.lesson_status", s); } catch(e){} }
+function scormCommit() { try { if(API) API.LMSCommit(""); } catch(e){} }
+function scormFinish() { try { if(API) API.LMSFinish(""); } catch(e){} }
+scormInit();
+
+/* ===== BUILD UI ===== */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildBank() {
+  const bank = document.getElementById('bank');
+  bank.innerHTML = '';
+  bankOrder.forEach(id => {
+    const s = SOURCES.find(x => x.id === id);
+    if (!s) return;
+    const card = makeCard(s, 'bank');
+    bank.appendChild(card);
+  });
+}
+
+function makeCard(s, context) {
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.draggable = true;
+  div.dataset.id = s.id;
+  div.innerHTML = `<span class="card-icon">${s.icon}</span><span>${s.label}</span>`;
+  div.addEventListener('dragstart', e => onDragStart(e, s.id, context));
+  div.addEventListener('dragend', onDragEnd);
+  // Touch support
+  div.addEventListener('touchstart', onTouchStart, {passive: true});
+  div.addEventListener('touchmove', onTouchMove, {passive: false});
+  div.addEventListener('touchend', onTouchEnd);
+  return div;
+}
+
+function buildPyramid() {
+  const wrap = document.getElementById('pyramid-wrap');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const lvl = document.createElement('div');
+    lvl.className = `level level-${i}`;
+    lvl.dataset.level = i;
+    lvl.innerHTML = `<span class="level-num">${i+1}</span><span class="level-placeholder">Déposez ici…</span>`;
+    lvl.addEventListener('dragover', e => { e.preventDefault(); lvl.classList.add('drop-over'); });
+    lvl.addEventListener('dragleave', () => lvl.classList.remove('drop-over'));
+    lvl.addEventListener('drop', e => onDropLevel(e, i));
+    wrap.appendChild(lvl);
+  }
+  refreshPyramid();
+}
+
+function refreshPyramid() {
+  for (let i = 0; i < 7; i++) {
+    const lvl = document.querySelector(`.level[data-level="${i}"]`);
+    if (!lvl) continue;
+    const id = levelContent[i];
+    if (id) {
+      const s = SOURCES.find(x => x.id === id);
+      lvl.innerHTML = `<span class="level-num">${i+1}</span><div class="level-card">${s.icon} ${s.label}</div>`;
+    } else {
+      lvl.innerHTML = `<span class="level-num">${i+1}</span><span class="level-placeholder">Déposez ici…</span>`;
+    }
+    lvl.classList.remove('drop-over');
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const placed = levelContent.filter(x => x !== null).length;
+  document.getElementById('progress').style.width = (placed / 7 * 100) + '%';
+  document.getElementById('progress-label').textContent = `${placed} / 7 sources placées`;
+}
+
+/* ===== DRAG & DROP ===== */
+function onDragStart(e, id, context) {
+  draggedId = id;
+  dragSource = context;
+  setTimeout(() => {
+    if (e.target) e.target.classList.add('dragging');
+  }, 0);
+}
+function onDragEnd(e) {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('dragging'));
+  document.querySelectorAll('.level').forEach(l => l.classList.remove('drop-over'));
+}
+
+function onDropLevel(e, levelIndex) {
+  e.preventDefault();
+  if (!draggedId) return;
+  // If level already occupied, swap back to bank or previous level
+  const existing = levelContent[levelIndex];
+  if (existing) {
+    // Put existing back to bank
+    bankOrder = bankOrder.filter(x => x !== existing);
+    bankOrder.push(existing);
+  }
+  // Remove from bank if coming from bank
+  bankOrder = bankOrder.filter(x => x !== draggedId);
+  // Remove from old level if coming from a level
+  if (dragSource !== 'bank') {
+    const oldLevel = parseInt(dragSource);
+    if (!isNaN(oldLevel)) levelContent[oldLevel] = null;
+  }
+  levelContent[levelIndex] = draggedId;
+  draggedId = null; dragSource = null;
+  buildBank(); refreshPyramid();
+}
+
+function dropToBank(e) {
+  e.preventDefault();
+  if (!draggedId) return;
+  if (dragSource !== 'bank') {
+    const oldLevel = parseInt(dragSource);
+    if (!isNaN(oldLevel)) levelContent[oldLevel] = null;
+  }
+  if (!bankOrder.includes(draggedId)) bankOrder.push(draggedId);
+  draggedId = null; dragSource = null;
+  buildBank(); refreshPyramid();
+}
+
+/* ===== TOUCH SUPPORT ===== */
+let touchCard = null;
+let touchClone = null;
+let touchId = null;
+let touchCtx = null;
+
+function onTouchStart(e) {
+  touchCard = e.currentTarget;
+  touchId = touchCard.dataset.id;
+  touchCtx = touchCard.closest('#bank') ? 'bank' : touchCard.closest('.level')?.dataset.level;
+  const rect = touchCard.getBoundingClientRect();
+  touchClone = touchCard.cloneNode(true);
+  touchClone.style.cssText = `position:fixed;opacity:.8;pointer-events:none;z-index:9999;width:${rect.width}px;left:${rect.left}px;top:${rect.top}px;`;
+  document.body.appendChild(touchClone);
+}
+function onTouchMove(e) {
+  e.preventDefault();
+  if (!touchClone) return;
+  const t = e.touches[0];
+  touchClone.style.left = (t.clientX - touchClone.offsetWidth / 2) + 'px';
+  touchClone.style.top  = (t.clientY - touchClone.offsetHeight / 2) + 'px';
+  document.querySelectorAll('.level').forEach(l => l.classList.remove('drop-over'));
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const lvl = el?.closest('.level');
+  if (lvl) lvl.classList.add('drop-over');
+  const bk = el?.closest('#bank');
+  if (bk) bk.style.outline = '2px dashed #3a6fa0';
+  else document.getElementById('bank').style.outline = '';
+}
+function onTouchEnd(e) {
+  if (!touchClone) return;
+  touchClone.remove(); touchClone = null;
+  document.getElementById('bank').style.outline = '';
+  document.querySelectorAll('.level').forEach(l => l.classList.remove('drop-over'));
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const lvl = el?.closest('.level');
+  const bk  = el?.closest('#bank');
+  draggedId = touchId;
+  dragSource = touchCtx;
+  if (lvl) { onDropLevel({preventDefault:()=>{}}, parseInt(lvl.dataset.level)); }
+  else if (bk) { dropToBank({preventDefault:()=>{}}); }
+  touchId = null; touchCtx = null; touchCard = null; draggedId = null; dragSource = null;
+}
+
+/* ===== CHECK ===== */
+function checkAnswers() {
+  if (bankOrder.length > 0) {
+    showFeedback('error', `⚠️ Il reste <strong>${bankOrder.length} source(s)</strong> à placer dans la pyramide avant de vérifier.`);
+    return;
+  }
+  let correct = 0;
+  const errors = [];
+  levelContent.forEach((id, i) => {
+    if (!id) return;
+    const s = SOURCES.find(x => x.id === id);
+    if (s.correctLevel === i) { correct++; }
+    else { errors.push(`Niveau ${i+1} : <em>${s.label}</em> devrait être au niveau ${s.correctLevel + 1}`); }
+  });
+
+  const pct = Math.round(correct / 7 * 100);
+  scormSetScore(pct, 0, 100);
+  scormSetStatus(pct >= 70 ? 'passed' : 'failed');
+  scormCommit();
+
+  if (correct === 7) {
+    showFeedback('success', `🎉 Bravo ! Toutes les sources sont correctement classées. <span class="score-badge">100%</span> Vous maîtrisez la hiérarchie des normes en droit du travail !`);
+  } else if (correct >= 4) {
+    showFeedback('partial', `👍 Bonne progression ! <span class="score-badge">${correct}/7</span> sources correctement placées (${pct}%).<br><small>${errors.join('<br>')}</small>`);
+  } else {
+    showFeedback('error', `💡 <span class="score-badge">${correct}/7</span> sources correctes. Consultez la correction ci-dessous et réessayez !<br><small>${errors.join('<br>')}</small>`);
+  }
+  showLegend();
+}
+
+function showFeedback(type, html) {
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback show ${type}`;
+  fb.innerHTML = html;
+  fb.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function showLegend() {
+  const leg = document.getElementById('legend');
+  const items = document.getElementById('legend-items');
+  leg.style.display = 'block';
+  const blues = ['#1e4976','#2c5f8f','#3a6fa0','#4d82b0','#6598c0','#82b0d0','#a8cce0'];
+  items.innerHTML = SOURCES.map((s,i) =>
+    `<div class="legend-item">
+       <div class="legend-dot" style="background:${blues[i]}"></div>
+       <strong>${i+1}.</strong> ${s.icon} ${s.label}
+       <span style="color:#8aa8c0;font-size:11px;margin-left:4px;">— ${s.detail}</span>
+     </div>`
+  ).join('');
+}
+
+/* ===== RESET ===== */
+function resetGame() {
+  levelContent = new Array(7).fill(null);
+  bankOrder = shuffle(SOURCES.map(s => s.id));
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('legend').style.display = 'none';
+  buildBank();
+  refreshPyramid();
+}
+
+/* ===== INIT ===== */
+resetGame();
+buildPyramid();
+window.addEventListener('beforeunload', scormFinish);
+</script>
+</body>
+</html>
